@@ -307,5 +307,5 @@ app.get('/user', (req, res) => {
 });
 
 app.listen(process.env.PORT, () => {
-
- console.log(`Backend rodando na porta ${process.env.PORT}`);
+  console.log(`Backend rodando na porta ${process.env.PORT}`);
+});
