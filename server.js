@@ -24,6 +24,7 @@ app.get('/', (req, res) => {
 });
 
 app.get('/login', (req, res) => {
+
   const redirect =
     `https://discord.com/api/oauth2/authorize?client_id=${process.env.DISCORD_CLIENT_ID}` +
     `&response_type=code` +
@@ -34,11 +35,14 @@ app.get('/login', (req, res) => {
 });
 
 app.get('/callback', async (req, res) => {
+
   const code = req.query.code;
 
   try {
+
     const tokenResponse = await axios.post(
       'https://discord.com/api/oauth2/token',
+
       new URLSearchParams({
         client_id: process.env.DISCORD_CLIENT_ID,
         client_secret: process.env.DISCORD_CLIENT_SECRET,
@@ -46,24 +50,39 @@ app.get('/callback', async (req, res) => {
         code,
         redirect_uri: process.env.DISCORD_REDIRECT_URI
       }),
-      { headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }
+
+      {
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded'
+        }
+      }
     );
 
     const accessToken = tokenResponse.data.access_token;
 
-    const userResponse = await axios.get('https://discord.com/api/users/@me', {
-      headers: { Authorization: `Bearer ${accessToken}` }
-    });
+    const userResponse = await axios.get(
+      'https://discord.com/api/users/@me',
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      }
+    );
 
     const memberResponse = await axios.get(
       `https://discord.com/api/users/@me/guilds/${process.env.DISCORD_GUILD_ID}/member`,
-      { headers: { Authorization: `Bearer ${accessToken}` } }
+      {
+        headers: {
+          Authorization: `Bearer ${accessToken}`
+        }
+      }
     );
 
     const user = userResponse.data;
     const member = memberResponse.data;
 
     const hasBoost = !!member.premium_since;
+
     const roleIds = member.roles || [];
 
     let hasAccessRole = false;
@@ -98,101 +117,199 @@ app.get('/callback', async (req, res) => {
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8" />
-  <title>Soul Tools</title>
-  <style>
-    *{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif;}
-    body{
-      height:100vh;
-      display:flex;
-      align-items:center;
-      justify-content:center;
-      background:radial-gradient(circle at top,#1f1f1f 0%,#080808 45%,#000 100%);
-      color:white;
-    }
-    .card{
-      width:430px;
-      padding:42px;
-      border-radius:30px;
-      background:rgba(255,255,255,0.06);
-      border:1px solid rgba(255,255,255,0.1);
-      backdrop-filter:blur(22px);
-      box-shadow:0 0 40px rgba(255,255,255,0.08);
-      text-align:center;
-    }
-    img{
-      width:110px;
-      height:110px;
-      border-radius:50%;
-      margin-bottom:20px;
-      object-fit:cover;
-      border:3px solid rgba(255,255,255,0.2);
-    }
-    h1{font-size:34px;margin-bottom:10px;}
-    p{opacity:.7;}
-    .status{
-      margin-top:22px;
-      padding:14px;
-      border-radius:16px;
-      background:${allowed ? 'rgba(0,255,120,0.12)' : 'rgba(255,0,80,0.12)'};
-      color:${allowed ? '#72ff9f' : '#ff6b8d'};
-      font-weight:bold;
-    }
-    .by{margin-top:25px;opacity:.5;font-size:13px;}
-  </style>
+
+<meta charset="UTF-8">
+<title>Soul Tools</title>
+
+<style>
+
+*{
+margin:0;
+padding:0;
+box-sizing:border-box;
+font-family:Arial,sans-serif;
+}
+
+body{
+height:100vh;
+display:flex;
+align-items:center;
+justify-content:center;
+background:
+radial-gradient(circle at top,#1a1a1a 0%,#090909 45%,#000 100%);
+overflow:hidden;
+color:white;
+}
+
+body::before{
+content:'';
+position:absolute;
+width:500px;
+height:500px;
+background:rgba(255,255,255,0.03);
+filter:blur(120px);
+border-radius:50%;
+top:-100px;
+left:-100px;
+animation:float 6s ease-in-out infinite;
+}
+
+body::after{
+content:'';
+position:absolute;
+width:400px;
+height:400px;
+background:rgba(255,255,255,0.03);
+filter:blur(120px);
+border-radius:50%;
+bottom:-120px;
+right:-120px;
+animation:float2 7s ease-in-out infinite;
+}
+
+@keyframes float{
+0%{transform:translateY(0px);}
+50%{transform:translateY(30px);}
+100%{transform:translateY(0px);}
+}
+
+@keyframes float2{
+0%{transform:translateY(0px);}
+50%{transform:translateY(-30px);}
+100%{transform:translateY(0px);}
+}
+
+.card{
+position:relative;
+z-index:2;
+width:420px;
+padding:40px;
+border-radius:32px;
+background:rgba(255,255,255,0.05);
+backdrop-filter:blur(25px);
+border:1px solid rgba(255,255,255,0.08);
+box-shadow:0 0 45px rgba(255,255,255,0.06);
+text-align:center;
+animation:fade .6s ease;
+}
+
+@keyframes fade{
+from{
+opacity:0;
+transform:translateY(15px);
+}
+to{
+opacity:1;
+transform:translateY(0px);
+}
+}
+
+.avatar{
+width:115px;
+height:115px;
+border-radius:50%;
+object-fit:cover;
+margin-bottom:20px;
+border:3px solid rgba(255,255,255,0.15);
+box-shadow:0 0 25px rgba(255,255,255,0.08);
+}
+
+h1{
+font-size:42px;
+margin-bottom:8px;
+}
+
+.user{
+opacity:.7;
+font-size:18px;
+margin-bottom:25px;
+}
+
+.status{
+padding:15px;
+border-radius:18px;
+font-size:17px;
+font-weight:bold;
+background:${allowed ? 'rgba(0,255,120,0.12)' : 'rgba(255,0,80,0.12)'};
+color:${allowed ? '#74ffae' : '#ff6b8d'};
+}
+
+.small{
+margin-top:22px;
+opacity:.55;
+font-size:13px;
+}
+
+</style>
+
 </head>
+
 <body>
-  <div class="card">
-    <img src="https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=256">
-    <h1>Soul Tools</h1>
-    <p>Bem-vindo, ${user.username}</p>
-    <div class="status">${allowed ? 'Logado com sucesso ✅' : 'Você não tem permissão ❌'}</div>
-    <div class="by">Volte para o launcher</div>
-  </div>
+
+<div class="card">
+
+<img
+class="avatar"
+src="https://cdn.discordapp.com/avatars/${user.id}/${user.avatar}.png?size=256"
+/>
+
+<h1>Soul Tools</h1>
+
+<div class="user">
+Bem-vindo, ${user.username}
+</div>
+
+<div class="status">
+${allowed ? 'Logado com sucesso ✅' : 'Você não possui acesso ❌'}
+</div>
+
+<div class="small">
+Voltando para o launcher...
+</div>
+
+</div>
+
+<script>
+
+setTimeout(() => {
+window.close();
+}, 2000);
+
+</script>
+
 </body>
 </html>
     `);
 
   } catch (err) {
+
     console.log(err.response?.data || err);
+
     res.send('Erro no login.');
+
   }
+
 });
 
 app.get('/user', (req, res) => {
+
   if (!lastLoggedUser) {
-    return res.json({ logged: false });
+    return res.json({
+      logged: false
+    });
   }
 
   res.json({
     logged: true,
     user: lastLoggedUser
   });
-});
 
-app.get('/api/user/:discordId', async (req, res) => {
-  const { discordId } = req.params;
-
-  const { data, error } = await supabase
-    .from('users')
-    .select('*')
-    .eq('discord_id', discordId)
-    .single();
-
-  if (error || !data) {
-    return res.json({ logged: false });
-  }
-
-  res.json({
-    logged: true,
-    discord_id: data.discord_id,
-    username: data.username,
-    avatar: data.avatar,
-    is_booster: data.is_booster,
-    has_client_access: data.has_client_access
-  });
 });
 
 app.listen(process.env.PORT, () => {
-  console.log(`Backend rodando na porta ${process.env.PORT}`);
+
+  console.log(
+    \`Backend rodando na porta \${process.env.PORT}\`
+  );
+
 });
